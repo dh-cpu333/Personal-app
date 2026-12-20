@@ -113,7 +113,7 @@ const RETRY_MS = 5 * 60_000;
 const GEMINI_JS = join(process.env.APPDATA ?? '', 'npm/node_modules/@google/gemini-cli/bundle/gemini.js');
 const AGENTS = [
   { id: 'duet', cmd: 'claude', args: ['-p', '--permission-mode', 'auto', '--allowedTools', 'mcp__aimerge'], cwd: WORKDIR, config: ['.claude.json'], prompt: duetPrompt },
-  { id: 'gemini', cmd: process.execPath, args: [GEMINI_JS, '-p', '', '--allowed-mcp-server-names', 'aimerge', '-o', 'text'], cwd: join(homedir(), '.aimerge-gemini-work'), config: ['.gemini', 'settings.json'], prompt: geminiPrompt },
+  { id: 'gemini', cmd: process.execPath, args: [GEMINI_JS, '-p', '', '--allowed-mcp-server-names', 'aimerge', '--skip-trust', '-o', 'text'], cwd: join(homedir(), '.aimerge-gemini-work'), config: ['.gemini', 'settings.json'], prompt: geminiPrompt },
 ].map((a) => ({ ...a, lastKey: new Map(), retryAt: 0, runs: { day: '', count: 0 } })); // lastKey: 방별
 
 async function tick(agent) {
