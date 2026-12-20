@@ -9,3 +9,4 @@ firestore-debug.log*
 service-account*.json
 web/dist/
 web/e2e/out/
+!web/.env.emulator
