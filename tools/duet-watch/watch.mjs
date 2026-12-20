@@ -74,8 +74,11 @@ function runClaude() {
   });
 }
 
-// 같은 미처리 목록으로 claude를 반복 실행하지 않게(ack 실패 시 무한 재실행 방지): 마지막으로 처리 시도한 상태
+// 같은 미처리 목록으로 claude를 반복 실행하지 않게(ack 실패 시 무한 재실행 방지): 마지막으로 성공 종료한 상태.
+// 실패(사용 한도·네트워크 등)면 RETRY_MS 뒤 같은 목록도 다시 시도
+const RETRY_MS = 5 * 60_000;
 let lastKey = null;
+let retryAt = 0;
 
 async function tick() {
   let u;
@@ -88,11 +91,17 @@ async function tick() {
   const approvals = u.approvals?.length ?? 0;
   if (!mentions && !approvals) return;
   const key = `${u.next_ack_seq}|${(u.approvals ?? []).map((a) => a.message_id ?? a.messageId).join(',')}`;
-  if (key === lastKey) return; // 지난 실행이 처리 못 한 같은 목록 → 새 메시지가 올 때까지 대기
-  lastKey = key;
+  if (key === lastKey) return; // 성공했는데도 남은 같은 목록 → 새 메시지가 올 때까지 대기
+  if (Date.now() < retryAt) return; // 직전 실패 → 잠시 뒤 재시도
   log(`trigger: mentions=${mentions} approvals=${approvals} seq<=${u.next_ack_seq}`);
   const r = await runClaude();
   log(`claude exit=${r.code}\n${r.out}\n---`);
+  if (r.code === 0) {
+    lastKey = key;
+    retryAt = 0;
+  } else {
+    retryAt = Date.now() + RETRY_MS;
+  }
 }
 
 async function loop() {

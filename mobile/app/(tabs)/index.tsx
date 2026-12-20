@@ -5,6 +5,7 @@ import {
   FlatList,
   Keyboard,
   KeyboardAvoidingView,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,18 +21,29 @@ import { ALL, mentionsFor } from '@/lib/mentions';
 import { useRoom, type Approval, type Message } from '@/lib/RoomContext';
 import { agentColor, colors, timeLabel } from '@/lib/theme';
 
+// 주소 끝에 붙은 문장부호·괄호는 링크에서 뺌
+const URL_RE = /(https?:\/\/[^\s<>"')\]]+[^\s<>"')\].,!?;:])/;
+
 function RichText({ text, style }: { text: string; style: object }) {
   return (
     <Text style={style}>
-      {text.split(/(@\S+)/).map((part, i) =>
-        part.startsWith('@') ? (
+      {text.split(new RegExp(`${URL_RE.source}|(@\\S+)`)).map((part, i) => {
+        if (!part) return null;
+        if (URL_RE.test(part) && part.startsWith('http')) {
+          return (
+            <Text key={i} style={styles.link} onPress={() => Linking.openURL(part)}>
+              {part}
+            </Text>
+          );
+        }
+        return part.startsWith('@') ? (
           <Text key={i} style={styles.mention}>
             {part}
           </Text>
         ) : (
           part
-        ),
-      )}
+        );
+      })}
     </Text>
   );
 }
@@ -270,6 +282,7 @@ const styles = StyleSheet.create({
   bubbleAction: { borderWidth: 1.5, borderColor: colors.warning },
   text: { fontSize: 15, color: colors.text, lineHeight: 21 },
   mention: { color: colors.primary, fontWeight: '700' },
+  link: { color: '#1A73E8', textDecorationLine: 'underline' },
   time: { fontSize: 10, color: '#555', marginBottom: 2 },
   quote: { borderLeftWidth: 3, borderColor: 'rgba(0,0,0,0.2)', paddingLeft: 7, marginBottom: 5 },
   quoteName: { fontSize: 11, fontWeight: '700', color: '#555' },
