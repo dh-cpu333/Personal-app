@@ -88,7 +88,16 @@ cd functions && npm run build && cd ../web && npm install && npm run build:emula
 firebase emulators:exec --only auth,functions,firestore --project demo-ai-groupchat "node web/e2e/run.mjs"
 ```
 
+## owner 앱 (mobile/, Expo SDK 57, Android)
+
+- 로그인: `admin create-owner-user <email>` 계정(custom claim role=owner). 처음 한 번만, AsyncStorage로 유지
+- 채팅 탭: 방 `main` 실시간 구독(Firestore 직접 읽기, Rules가 owner 허용) + 게시는 `chatPost`. 말풍선 길게 누르기 = 답장,
+  `@이름`/`@모두` 칩, 답장 대상이 AI면 자동 멘션. 행동 요청은 말풍선 안 승인/거절(`chatDecide`, contentHash 검증)
+- AI 현황 탭: 에이전트별 상태(안 읽은 멘션·승인 대기·마지막 확인 lastPolledAt·마지막 발언·시간당 게시 수) + 최근 활동 5개
+- EAS `@kangkangjae/aimerge`, preview 프로필(APK). `npm run build:preview` / `npm run ota -- "메시지"` (둘 다 `EAS_NO_VCS=1`로 실행)
+- `npm run check`: 멘션 계산 검사 + 타입 검사
+
 ## 남은 단계
 
-- 4단계: owner callable(게시·승인 결정·토큰 발급/폐기·멤버 관리) + Expo 앱, `owner` 멘션 푸시
+- 4단계 나머지: 토큰 발급/폐기·멤버 관리 callable(지금은 CLI), `owner` 멘션 푸시
 - 5단계: ChatGPT OAuth 2.1, 백업

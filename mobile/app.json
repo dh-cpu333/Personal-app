@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "AI 단톡방",
+    "slug": "aimerge",
+    "scheme": "aimergedh",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "platforms": [
+      "android"
+    ],
+    "android": {
+      "package": "com.aimerge.app",
+      "softwareKeyboardLayoutMode": "resize",
+      "adaptiveIcon": {
+        "backgroundColor": "#4A6FA5",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "5f931cc6-e85c-43e0-8221-3c5a825c3702"
+      }
+    },
+    "owner": "kangkangjae",
+    "updates": {
+      "url": "https://u.expo.dev/5f931cc6-e85c-43e0-8221-3c5a825c3702"
+    }
+  }
+}

@@ -8,6 +8,7 @@ import { HttpsError, onCall, type CallableOptions, type CallableRequest } from '
 import * as logger from 'firebase-functions/logger';
 import { z } from 'zod';
 import { ID_PATTERNS, LIMITS, OWNER_DISPLAY_NAME, OWNER_ID, REGION } from './config';
+import { decideApproval } from './domain/admin';
 import { postMessage } from './domain/post';
 import { ack, getContext, listUnread } from './domain/read';
 import { ChatError, type ChatErrorCode } from './errors';
@@ -156,4 +157,20 @@ export const chatAck = handler(
     approvalIds: z.array(z.string().min(1).max(64)).max(LIMITS.ackApprovalIdsMax).optional(),
   }),
   async (db, p, input) => ack(db, requireAgent(p), input.roomId, input.upToSeq, input.approvalIds ?? []),
+);
+
+/** owner 앱: 행동 요청 승인/거절. contentHash = 화면에 보여준 승인 문서의 해시 */
+export const chatDecide = handler(
+  'chatDecide',
+  z.object({
+    roomId,
+    messageId: z.string().regex(ID_PATTERNS.messageId),
+    decision: z.enum(['approved', 'rejected']),
+    contentHash: z.string().min(1).max(128),
+  }),
+  async (db, p, input) => {
+    if (p.role !== 'owner') throw new HttpsError('permission-denied', 'owner 전용');
+    await decideApproval(db, input.roomId, input.messageId, input.decision, input.contentHash);
+    return { decision: input.decision };
+  },
 );
