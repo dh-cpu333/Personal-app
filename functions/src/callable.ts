@@ -159,6 +159,19 @@ export const chatAck = handler(
   async (db, p, input) => ack(db, requireAgent(p), input.roomId, input.upToSeq, input.approvalIds ?? []),
 );
 
+/** owner 앱: 푸시 받을 기기(FCM 토큰) 등록 */
+export const registerOwnerDevice = handler(
+  'registerOwnerDevice',
+  z.object({ token: z.string().min(20).max(4096), platform: z.string().max(20).optional() }),
+  async (db, p, input) => {
+    if (p.role !== 'owner') throw new HttpsError('permission-denied', 'owner 전용');
+    // 토큰이 문서 id에 들어가지 않는 문자('/')는 없음(FCM 토큰은 [A-Za-z0-9_:-])
+    if (!/^[A-Za-z0-9_:-]+$/.test(input.token)) throw new HttpsError('invalid-argument', 'token 형식');
+    await db.doc(`ownerDevices/${input.token}`).set({ platform: input.platform ?? 'android', updatedAt: new Date() });
+    return { ok: true };
+  },
+);
+
 /** owner 앱: 행동 요청 승인/거절. contentHash = 화면에 보여준 승인 문서의 해시 */
 export const chatDecide = handler(
   'chatDecide',

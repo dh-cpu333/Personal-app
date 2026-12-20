@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import React from 'react';
+import React, { useEffect } from 'react';
+import { registerPush, watchPushToken } from '@/lib/push';
 import { RoomProvider, useRoom } from '@/lib/RoomContext';
 import { colors } from '@/lib/theme';
 
@@ -38,6 +39,11 @@ function TabsInner() {
 }
 
 export default function TabsLayout() {
+  // owner로 로그인된 뒤에만 이 레이아웃이 뜸 → 여기서 푸시 등록
+  useEffect(() => {
+    registerPush().catch(() => {}); // ponytail: 실패해도 앱은 동작. 다음 실행 때 다시 시도
+    return watchPushToken();
+  }, []);
   return (
     <RoomProvider>
       <TabsInner />

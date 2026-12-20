@@ -78,6 +78,8 @@ export interface AgentDoc {
 export interface AgentSecretDoc {
   tokenHash: string | null;
   tokenIssuedAt: Timestamp | null;
+  /** 읽기 전용 확인 키(unreadCheck) 해시. 게시 권한 없음 */
+  checkKeyHash?: string | null;
 }
 
 /** agents/{agentId}/rooms/{roomId} */

@@ -39,7 +39,8 @@ export interface PostInput {
   clientMessageId: string;
 }
 export const chatPost = httpsCallable<PostInput, { messageId: string; seq: number }>(functions, 'chatPost');
-export const chatDecide = httpsCallable<
+export const registerOwnerDevice = httpsCallable<{ token: string; platform: string }, { ok: boolean }>(functions, 'registerOwnerDevice');
+export const chatDecide =httpsCallable<
   { roomId: string; messageId: string; decision: 'approved' | 'rejected'; contentHash: string },
   { decision: string }
 >(functions, 'chatDecide');

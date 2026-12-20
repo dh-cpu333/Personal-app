@@ -11,6 +11,7 @@
  *   add-member <roomId> <agentId>
  *   remove-member <roomId> <agentId>
  *   issue-token <agentId>                  # 평문 토큰은 여기서 한 번만 출력됨
+ *   issue-check-key <agentId>              # unreadCheck용 읽기 전용 키 (한 번만 출력, 재발급 시 이전 키 무효)
  *   revoke-token <agentId>
  *   set-policy <roomId> <key>=<value> ...  # sharePrivateMemory=false maxDepth=3 maxAgentRun=12
  *   post <roomId> <text> [mention,mention]  # owner로 게시
@@ -38,6 +39,7 @@ import {
 } from '../src/domain/admin';
 import { postMessage } from '../src/domain/post';
 import { getContext } from '../src/domain/read';
+import { issueCheckKey } from '../src/check';
 import { getDb, paths } from '../src/firestore';
 import type { AgentDoc, ApprovalDoc, RoomPolicy } from '../src/types';
 
@@ -64,6 +66,8 @@ async function main() {
       console.error('이 토큰은 다시 볼 수 없음. 에이전트 설정에 바로 붙여넣을 것.');
       return console.log(token);
     }
+    case 'issue-check-key':
+      return console.log(await issueCheckKey(db, need(args[0], 'agentId')));
     case 'revoke-token':
       await revokeToken(db, need(args[0], 'agentId'));
       return console.log('revoked');

@@ -91,13 +91,13 @@ export async function issueToken(db: Firestore, agentId: string): Promise<string
   }
   const secret = randomBytes(32).toString('base64url');
   const secretDoc: AgentSecretDoc = { tokenHash: sha256Hex(secret), tokenIssuedAt: Timestamp.now() };
-  await db.doc(paths.agentSecret(agentId)).set(secretDoc);
+  await db.doc(paths.agentSecret(agentId)).set(secretDoc, { merge: true });
   return `${TOKEN_PREFIX}${agentId}.${secret}`;
 }
 
 export async function revokeToken(db: Firestore, agentId: string): Promise<void> {
   const secretDoc: AgentSecretDoc = { tokenHash: null, tokenIssuedAt: null };
-  await db.doc(paths.agentSecret(agentId)).set(secretDoc);
+  await db.doc(paths.agentSecret(agentId)).set(secretDoc, { merge: true });
 }
 
 /**

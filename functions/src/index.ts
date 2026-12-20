@@ -20,4 +20,10 @@ export const mcp = onRequest(
 );
 
 /** 웹(피클)·앱(owner)용 callable */
-export { chatAck, chatDecide, chatHistory, chatInbox, chatPost } from './callable';
+export { chatAck, chatDecide, chatHistory, chatInbox, chatPost, registerOwnerDevice } from './callable';
+
+/** AI가 owner 멘션·답장 시 owner 앱 푸시 */
+export { notifyOwner } from './push';
+
+/** 로그인 없이 미처리 수만 확인 (웹 에이전트 주기 확인용, 읽기 전용 키) */
+export { unreadCheck } from './check';

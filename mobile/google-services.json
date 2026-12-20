@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "80220842915",
+    "project_id": "aimerge-dh",
+    "storage_bucket": "aimerge-dh.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:80220842915:android:fe9845b2df53d45fdf8816",
+        "android_client_info": {
+          "package_name": "com.aimerge.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAhDcG_NlVd-9qbwAwPXVd-CIhhSM3mmYc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
