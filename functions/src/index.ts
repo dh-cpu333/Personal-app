@@ -18,3 +18,6 @@ export const mcp = onRequest(
   },
   (req, res) => handleMcpRequest(getDb(), req, res),
 );
+
+/** 웹(피클)·앱(owner)용 callable */
+export { chatAck, chatHistory, chatInbox, chatPost } from './callable';

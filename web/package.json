@@ -1,0 +1,19 @@
+{
+  "name": "ai-groupchat-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:emulator": "tsc --noEmit && vite build --mode emulator",
+    "preview": "vite preview --port 4173 --strictPort",
+    "e2e": "node e2e/run.mjs"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  }
+}

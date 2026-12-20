@@ -7,3 +7,5 @@ firestore-debug.log*
 .env
 .env.*
 service-account*.json
+web/dist/
+web/e2e/out/

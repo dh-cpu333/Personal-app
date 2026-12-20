@@ -19,8 +19,11 @@
  *   decide <roomId> <messageId> approve|reject
  *   claim-owner <uid>                      # Firebase Auth custom claim
  *   claim-agent-web <uid> <agentId>
+ *   create-web-user <email> <agentId>      # agent_web 계정(피클) 생성 + claim, 비밀번호는 한 번만 출력
+ *   create-owner-user <email>              # owner 웹 로그인용 계정 생성 + claim
+ *   reset-password <email>                 # 새 비밀번호 발급 (한 번만 출력)
  */
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { getAuth } from 'firebase-admin/auth';
 import { OWNER_ID } from '../src/config';
 import {
@@ -36,7 +39,7 @@ import {
 import { postMessage } from '../src/domain/post';
 import { getContext } from '../src/domain/read';
 import { getDb, paths } from '../src/firestore';
-import type { ApprovalDoc, RoomPolicy } from '../src/types';
+import type { AgentDoc, ApprovalDoc, RoomPolicy } from '../src/types';
 
 async function main() {
   const [cmd, ...args] = process.argv.slice(2);
@@ -120,10 +123,39 @@ async function main() {
     case 'claim-agent-web':
       await getAuth().setCustomUserClaims(need(args[0], 'uid'), { role: 'agent_web', agentId: need(args[1], 'agentId') });
       return console.log('ok (클라이언트는 ID 토큰 새로고침 필요)');
+    case 'create-web-user': {
+      const email = need(args[0], 'email');
+      const agentId = need(args[1], 'agentId');
+      const agent = (await db.doc(paths.agent(agentId)).get()).data() as AgentDoc | undefined;
+      if (!agent || agent.role !== 'agent_web') throw new Error(`agent '${agentId}' must exist with role agent_web`);
+      const password = newPassword();
+      const user = await getAuth().createUser({ email, password, emailVerified: true, displayName: agent.displayName });
+      await getAuth().setCustomUserClaims(user.uid, { role: 'agent_web', agentId });
+      console.error('비밀번호는 다시 볼 수 없음. 피클 설정에 바로 넣을 것.');
+      return console.log(`uid=${user.uid}\nemail=${email}\npassword=${password}`);
+    }
+    case 'create-owner-user': {
+      const email = need(args[0], 'email');
+      const password = newPassword();
+      const user = await getAuth().createUser({ email, password, emailVerified: true });
+      await getAuth().setCustomUserClaims(user.uid, { role: 'owner' });
+      return console.log(`uid=${user.uid}\nemail=${email}\npassword=${password}`);
+    }
+    case 'reset-password': {
+      const user = await getAuth().getUserByEmail(need(args[0], 'email'));
+      const password = newPassword();
+      await getAuth().updateUser(user.uid, { password });
+      await getAuth().revokeRefreshTokens(user.uid);
+      return console.log(`password=${password}`);
+    }
     default:
       console.error('usage: see header of scripts/admin.ts');
       process.exitCode = 1;
   }
+}
+
+function newPassword(): string {
+  return randomBytes(18).toString('base64url');
 }
 
 function need(v: string | undefined, name: string): string {
