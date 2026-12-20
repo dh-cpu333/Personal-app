@@ -59,7 +59,7 @@
         ]
       },
       {
-        "source": "/index.html",
+        "regex": "^/(room/.*|index\\.html)?$",
         "headers": [
           {
             "key": "Cache-Control",

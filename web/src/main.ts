@@ -51,8 +51,13 @@ function renderLogin(auth: Auth) {
         status.textContent = '로그인 중…';
         try {
           await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
-        } catch {
-          status.textContent = '로그인 실패: 이메일 또는 비밀번호 확인.';
+        } catch (err) {
+          // 원인 구분용: 비밀번호 오류(auth/invalid-credential)와 네트워크 차단(auth/network-request-failed) 등을 그대로 보여줌
+          const code = (err as { code?: string }).code ?? String(err);
+          status.textContent =
+            code === 'auth/invalid-credential'
+              ? `로그인 실패: 이메일 또는 비밀번호가 틀림 (${code})`
+              : `로그인 실패 (${code})`;
           button.disabled = false;
         }
       },
