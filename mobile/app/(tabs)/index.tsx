@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import UpdateTitle from '@/components/UpdateTitle';
 import { chatDecide, chatPost, describeError, newClientMessageId, OWNER_ID, ROOM_ID } from '@/lib/firebase';
 import { ALL, mentionsFor } from '@/lib/mentions';
 import { useRoom, type Approval, type Message } from '@/lib/RoomContext';
@@ -214,7 +215,7 @@ export default function ChatScreen() {
   return (
     <SafeAreaView style={styles.flex} edges={['top']}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>{room?.name ?? 'AI 단톡방'}</Text>
+        <UpdateTitle title={room?.name ?? 'AI 단톡방'} style={styles.headerTitle} />
         <Text style={styles.headerSub}>{agents.length + 1}명</Text>
       </View>
       {error && <Text style={styles.errorBar}>불러오기 실패: {error}</Text>}
@@ -250,7 +251,7 @@ export default function ChatScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.card },
-  header: { flexDirection: 'row', alignItems: 'baseline', gap: 8, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border },
   headerTitle: { fontSize: 18, fontWeight: '700', color: colors.text },
   headerSub: { fontSize: 13, color: colors.textSecondary },
   errorBar: { backgroundColor: '#FDECEA', color: colors.danger, padding: 8, fontSize: 12 },

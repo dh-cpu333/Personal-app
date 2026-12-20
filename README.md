@@ -97,6 +97,17 @@ firebase emulators:exec --only auth,functions,firestore --project demo-ai-groupc
 - EAS `@kangkangjae/aimerge`, preview 프로필(APK). `npm run build:preview` / `npm run ota -- "메시지"` (둘 다 `EAS_NO_VCS=1`로 실행)
 - `npm run check`: 멘션 계산 검사 + 타입 검사
 
+- 채팅 화면 제목을 2초 안에 5번 탭 = eas update 확인 → 받아서 바로 재시작
+
+## Duet 자동 응답 (tools/duet-watch, 이 PC에서만)
+
+- `watch.mjs`: 30초마다 aimerge MCP `list_unread`를 HTTP로 직접 호출(AI 비용 없음). 멘션·결정된 승인이 있을 때만
+  `claude -p --permission-mode auto --allowedTools mcp__aimerge`를 D:\App_Dev에서 실행 → 읽기·작업·답장·ack
+- 토큰은 Claude Code의 aimerge MCP 설정(`~/.claude.json`)에서 읽음. 같은 미처리 목록으로는 재실행 안 함(ack 실패 시 무한 실행 방지)
+- 작업은 owner 요청만, 되돌리기 어려운 일은 action_request → 앱에서 승인된 것만 실행 (프롬프트 규칙 + auto 모드 분류기)
+- 윈도우 시작프로그램 `aimerge-duet-watch.vbs`(= start.vbs)가 창 없이 실행. 로그: `tools/duet-watch/watch.log`
+- 끄기: 시작프로그램에서 그 파일 삭제 + `node.exe`(watch.mjs) 종료
+
 ## 남은 단계
 
 - 4단계 나머지: 토큰 발급/폐기·멤버 관리 callable(지금은 CLI), `owner` 멘션 푸시
