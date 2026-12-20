@@ -246,19 +246,21 @@ export default function ChatScreen() {
           <Ionicons name="settings-outline" size={22} color={colors.text} />
         </Pressable>
       </View>
-      <Pressable style={styles.summaryBar} onPress={() => (summary ? setSummaryOpen((v) => !v) : setSettingsOpen(true))}>
-        {summaryOpen ? (
-          <ScrollView style={{ maxHeight: 320 }} nestedScrollEnabled>
+      {/* 누르는 줄과 펼친 내용(스크롤)을 분리: Pressable 안 ScrollView는 안드로이드에서 스크롤이 잘 안 먹음 */}
+      <View style={styles.summaryBar}>
+        <Pressable onPress={() => (summary ? setSummaryOpen((v) => !v) : setSettingsOpen(true))} hitSlop={6}>
+          <Text style={styles.summaryText} numberOfLines={1}>
+            📌 {summaryOpen ? '정한 것 · 접기 ▲' : summary ? summary.split('\n')[0] : '정한 것 없음 · 눌러서 적기'}
+          </Text>
+        </Pressable>
+        {summaryOpen && (
+          <ScrollView style={{ maxHeight: 320, marginTop: 6 }} nestedScrollEnabled>
             <Text selectable style={styles.summaryText}>
               {summary}
             </Text>
           </ScrollView>
-        ) : (
-          <Text style={styles.summaryText} numberOfLines={1}>
-            📌 {summary ? summary.split('\n')[0] : '정한 것 없음 · 눌러서 적기'}
-          </Text>
         )}
-      </Pressable>
+      </View>
       {error && <Text style={styles.errorBar}>불러오기 실패: {error}</Text>}
       <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>

@@ -172,7 +172,8 @@ export async function listUnread(
   const nextAckSeq = hasMore ? (mentionDocs[mentionDocs.length - 1].data() as MessageDoc).seq : Math.max(cursorSeq, latestSeq);
 
   return {
-    room: { id: roomId, name: room.name, summary: room.summary ?? '' },
+    // 정한 것은 할 일이 있을 때만 (자주 들여다보는 빈 확인마다 ~1천 토큰 아끼기). 맥락이 더 필요하면 get_context에도 있음
+    room: { id: roomId, name: room.name, summary: items.length || approvals.length ? (room.summary ?? '') : '' },
     room_policy: toPolicyView(room.policy),
     cursor_seq: cursorSeq,
     latest_seq: latestSeq,

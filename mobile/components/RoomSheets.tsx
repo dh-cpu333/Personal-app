@@ -7,9 +7,7 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -82,7 +80,7 @@ export function TopicList({
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={s.flex}>
-        <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={s.flex} behavior="padding">
           <View style={s.header}>
             <Text style={s.title}>주제</Text>
             <Pressable onPress={onClose} hitSlop={10}>
@@ -162,7 +160,7 @@ export function RoomSettings({ roomId, room, onClose }: { roomId: string; room: 
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={s.flex}>
-        <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={s.flex} behavior="padding">
           <View style={s.header}>
             <Pressable onPress={onClose} hitSlop={10}>
               <Ionicons name="close" size={24} color={colors.text} />
@@ -172,10 +170,11 @@ export function RoomSettings({ roomId, room, onClose }: { roomId: string; room: 
               {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.btnText}>저장</Text>}
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={{ padding: 16, gap: 8 }} keyboardShouldPersistTaps="handled">
+          {/* 위쪽은 고정, 정한 것 입력칸이 남은 화면을 채우고 그 안에서 스크롤 (바깥 ScrollView와 스크롤 다툼 없음) */}
+          <View style={{ flex: 1, padding: 16, gap: 8 }}>
             {!!err && <Text style={s.err}>{err}</Text>}
-            <Text style={s.label}>이름</Text>
-            <TextInput style={s.input} value={name} onChangeText={setName} maxLength={100} />
+            <Text style={[s.label, { marginTop: 0 }]}>이름</Text>
+            <TextInput style={[s.input, { flex: 0 }]} value={name} onChangeText={setName} maxLength={100} />
 
             <Text style={s.label}>토론 길이 (AI끼리 사람 없이 주고받는 횟수)</Text>
             <View style={s.chips}>
@@ -201,9 +200,10 @@ export function RoomSettings({ roomId, room, onClose }: { roomId: string; room: 
               placeholder="예: 숙소는 ○○로 확정, 예산 1박 20만 이하"
               placeholderTextColor={colors.textSecondary}
               textAlignVertical="top"
+              scrollEnabled
             />
             <Text style={s.hint}>{summary.length}/4000</Text>
-          </ScrollView>
+          </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
@@ -216,7 +216,7 @@ const s = StyleSheet.create({
   title: { fontSize: 18, fontWeight: '700', color: colors.text },
   newRow: { flexDirection: 'row', gap: 8, padding: 12 },
   input: { flex: 1, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, color: colors.text },
-  summary: { minHeight: 260 },
+  summary: { flex: 1, minHeight: 120 },
   btn: { backgroundColor: colors.primary, borderRadius: 10, paddingHorizontal: 16, justifyContent: 'center', minHeight: 40 },
   btnText: { color: '#fff', fontWeight: '700' },
   err: { color: colors.danger, paddingHorizontal: 12 },
