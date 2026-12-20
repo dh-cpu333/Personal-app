@@ -6,6 +6,7 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Linking,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -223,6 +224,8 @@ function Composer({ replyTo, setReplyTo }: { replyTo: Message | null; setReplyTo
 export default function ChatScreen() {
   const { room, messages, approvals, agents, hasMore, loadMore, error } = useRoom();
   const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const [menuFor, setMenuFor] = useState<Message | null>(null); // 길게 누른 메시지: 답장 / 텍스트 선택
+  const [selectFor, setSelectFor] = useState<Message | null>(null);
   const byId = new Map(messages.map((m) => [m.id, m]));
   return (
     <SafeAreaView style={styles.flex} edges={['top']}>
@@ -249,7 +252,7 @@ export default function ChatScreen() {
                 showName={messages[index + 1]?.from !== item.from}
                 replied={item.replyTo ? byId.get(item.replyTo) : undefined}
                 approval={approvals.get(item.id)}
-                onReply={() => setReplyTo(item)}
+                onReply={() => setMenuFor(item)}
               />
             )}
             ListEmptyComponent={<Text style={styles.empty}>아직 메시지가 없음</Text>}
@@ -257,6 +260,55 @@ export default function ChatScreen() {
         </TouchableWithoutFeedback>
         <Composer replyTo={replyTo} setReplyTo={setReplyTo} />
       </KeyboardAvoidingView>
+
+      {/* 길게 누르기 메뉴. Android 뒤로가기는 onRequestClose로 메뉴만 닫음 */}
+      <Modal visible={!!menuFor} transparent animationType="fade" onRequestClose={() => setMenuFor(null)}>
+        <Pressable style={styles.overlay} onPress={() => setMenuFor(null)}>
+          <View style={styles.menu}>
+            <Text style={styles.menuPreview} numberOfLines={2}>
+              {menuFor?.text}
+            </Text>
+            <Pressable
+              style={styles.menuItem}
+              onPress={() => {
+                setReplyTo(menuFor);
+                setMenuFor(null);
+              }}
+            >
+              <Ionicons name="arrow-undo" size={18} color={colors.text} />
+              <Text style={styles.menuText}>답장</Text>
+            </Pressable>
+            <Pressable
+              style={styles.menuItem}
+              onPress={() => {
+                setSelectFor(menuFor);
+                setMenuFor(null);
+              }}
+            >
+              <Ionicons name="text" size={18} color={colors.text} />
+              <Text style={styles.menuText}>텍스트 선택</Text>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Modal>
+
+      {/* 텍스트 선택: 글자를 길게 눌러 원하는 만큼 끌어서 복사 */}
+      <Modal visible={!!selectFor} animationType="slide" onRequestClose={() => setSelectFor(null)}>
+        <SafeAreaView style={styles.flex}>
+          <View style={styles.header}>
+            <Text style={[styles.headerTitle, { flex: 1 }]}>텍스트 선택</Text>
+            <Pressable onPress={() => setSelectFor(null)} hitSlop={10}>
+              <Ionicons name="close" size={24} color={colors.text} />
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={{ padding: 16 }}>
+            <Text selectable style={styles.selectText}>
+              {selectFor?.text}
+            </Text>
+          </ScrollView>
+          <Text style={styles.hint}>  글자를 길게 누른 뒤 끌어서 선택 → 복사</Text>
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -283,6 +335,12 @@ const styles = StyleSheet.create({
   text: { fontSize: 15, color: colors.text, lineHeight: 21 },
   mention: { color: colors.primary, fontWeight: '700' },
   link: { color: '#1A73E8', textDecorationLine: 'underline' },
+  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'center', padding: 40 },
+  menu: { backgroundColor: colors.card, borderRadius: 14, paddingVertical: 6 },
+  menuPreview: { fontSize: 12, color: colors.textSecondary, paddingHorizontal: 16, paddingVertical: 8 },
+  menuItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
+  menuText: { fontSize: 16, color: colors.text },
+  selectText: { fontSize: 17, lineHeight: 26, color: colors.text },
   time: { fontSize: 10, color: '#555', marginBottom: 2 },
   quote: { borderLeftWidth: 3, borderColor: 'rgba(0,0,0,0.2)', paddingLeft: 7, marginBottom: 5 },
   quoteName: { fontSize: 11, fontWeight: '700', color: '#555' },
