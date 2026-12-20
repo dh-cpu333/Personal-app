@@ -42,6 +42,9 @@ export interface Room {
   policy: { sharePrivateMemory: boolean; maxDepth: number; maxAgentRun: number };
   /** 지금까지 정한 것 */
   summary?: string;
+  summaryUpdatedAt?: Timestamp | null;
+  /** owner 또는 에이전트 id (update_summary) */
+  summaryUpdatedBy?: string;
   lastMessageAt?: Timestamp | null;
 }
 

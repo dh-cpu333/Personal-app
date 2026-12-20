@@ -296,3 +296,23 @@ function clamp(n: number, lo: number, hi: number) {
   if (!Number.isFinite(n)) return lo;
   return Math.min(hi, Math.max(lo, Math.trunc(n)));
 }
+
+// ───────────────────────── update_summary ─────────────────────────
+
+/**
+ * 방의 "정한 것"을 바꿈 (owner가 시켰을 때만 쓰라고 도구 설명에 명시).
+ * 덮어쓰기 전 내용은 rooms/{id}/summaryHistory에 남겨서 언제든 되돌릴 수 있음.
+ */
+export async function updateSummary(db: Firestore, participantId: string, roomId: string, summary: string) {
+  const room = await loadRoomForMember(db, roomId, participantId);
+  const roomRef = db.doc(paths.room(roomId));
+  const batch = db.batch();
+  batch.create(roomRef.collection('summaryHistory').doc(), {
+    summary: room.summary ?? '',
+    replacedBy: participantId,
+    replacedAt: FieldValue.serverTimestamp(),
+  });
+  batch.update(roomRef, { summary, summaryUpdatedAt: FieldValue.serverTimestamp(), summaryUpdatedBy: participantId });
+  await batch.commit();
+  return { room: roomId, length: summary.length, previous_length: (room.summary ?? '').length };
+}

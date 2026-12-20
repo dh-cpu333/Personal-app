@@ -77,10 +77,10 @@ describe('MCP over Streamable HTTP (stateless)', () => {
     expect(res.status).toBe(405);
   });
 
-  it('SDK 클라이언트: 도구 4개, instructions에 방 목록', async () => {
+  it('SDK 클라이언트: 도구 5개, instructions에 방 목록', async () => {
     const client = await connect(token);
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['ack', 'get_context', 'list_unread', 'post_message']);
+    expect(tools.map((t) => t.name).sort()).toEqual(['ack', 'get_context', 'list_unread', 'post_message', 'update_summary']);
     expect(client.getInstructions()).toContain('"main" (메인)');
     const roomProp = (tools[0].inputSchema.properties as Record<string, { description?: string }>).room;
     expect(roomProp.description).toContain('"main"');

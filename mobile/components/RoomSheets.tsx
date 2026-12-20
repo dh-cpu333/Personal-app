@@ -133,6 +133,7 @@ export function RoomSettings({ roomId, room, onClose }: { roomId: string; room: 
   const [name, setName] = useState(room.name);
   const [depth, setDepth] = useState(room.policy?.maxDepth ?? 3);
   const [summary, setSummary] = useState(room.summary ?? '');
+  const [openedAt] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
@@ -147,6 +148,7 @@ export function RoomSettings({ roomId, room, onClose }: { roomId: string; room: 
         'policy.maxAgentRun': agentRunFor(depth),
         summary: summary.trim(),
         summaryUpdatedAt: serverTimestamp(),
+        summaryUpdatedBy: 'owner',
       });
       Keyboard.dismiss();
       onClose();
@@ -202,7 +204,11 @@ export function RoomSettings({ roomId, room, onClose }: { roomId: string; room: 
               textAlignVertical="top"
               scrollEnabled
             />
-            <Text style={s.hint}>{summary.length}/4000</Text>
+            <Text style={s.hint}>
+              {summary.length}/4000
+              {room.summaryUpdatedAt ? ` · 마지막 수정 ${room.summaryUpdatedBy === 'owner' || !room.summaryUpdatedBy ? '나' : room.summaryUpdatedBy} ${agoLabel(room.summaryUpdatedAt.toMillis(), openedAt)}` : ''}
+              {room.summaryUpdatedBy && room.summaryUpdatedBy !== 'owner' ? ' (이전 버전은 서버에 보관됨)' : ''}
+            </Text>
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>

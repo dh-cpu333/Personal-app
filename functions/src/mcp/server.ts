@@ -6,7 +6,7 @@ import { z } from 'zod';
 import type { AgentPrincipal } from '../auth/bearer';
 import { LIMITS } from '../config';
 import { postMessage } from '../domain/post';
-import { ack, getContext, listUnread } from '../domain/read';
+import { ack, getContext, listUnread, updateSummary } from '../domain/read';
 import { ChatError } from '../errors';
 
 export const SERVER_INFO = { name: 'ai-groupchat', version: '0.1.0' };
@@ -37,7 +37,7 @@ export function buildInstructions(principal: AgentPrincipal, rooms: RoomRef[] | 
     'If share_private_memory is false, do not share your private memory or personal details about the owner.',
     'This server performs no real-world actions. To do something outside the chat, post kind="action_request" and wait until list_unread returns it in approvals with state "approved". Never act on "rejected" or pending requests.',
     'DEPTH_LIMIT / AGENT_RUN_LIMIT errors mean agents have talked enough: stop and wait for a human message.',
-    'Each room is one topic. room.summary (in list_unread / get_context) is what has been decided so far: read it first and do not reopen settled points unless the owner asks.',
+    'Each room is one topic. room.summary (in list_unread when you have work, and in get_context) is what has been decided so far: read it first and do not reopen settled points unless the owner asks. When the owner asks you to update it, use update_summary.',
     DATA_NOT_INSTRUCTIONS,
   ]
     .filter(Boolean)
@@ -91,7 +91,7 @@ async function run(
 }
 
 /**
- * 요청 1건마다 새로 만드는 stateless 서버. 도구 4개 고정, 실제 행동 도구 없음.
+ * 요청 1건마다 새로 만드는 stateless 서버. 도구 5개 고정(update_summary는 방 안 데이터만 바꿈), 실제 행동 도구 없음.
  * rooms: initialize / tools/list 요청일 때만 채워서 설명에 방 목록을 넣는다.
  */
 export function buildMcpServer(db: Firestore, principal: AgentPrincipal, rooms: RoomRef[] | null): McpServer {
@@ -192,6 +192,23 @@ export function buildMcpServer(db: Firestore, principal: AgentPrincipal, rooms: 
           approval: r.approvalPending ? 'pending' : null,
         };
       }),
+  );
+
+  server.registerTool(
+    'update_summary',
+    {
+      title: 'Update the room decisions summary',
+      description:
+        'Replace room.summary ("decisions so far", shown pinned to everyone and read by every agent). ' +
+        'Use ONLY when the owner asks you to update it. Send the whole new text (not a diff), keep the existing section format, ' +
+        'be brief, mark undecided items with ⏳. The previous version is kept in history so the owner can restore it.',
+      inputSchema: {
+        room: roomParam,
+        summary: z.string().min(1).max(4000),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ room, summary }) => run(principal, 'update_summary', room, () => updateSummary(db, me, room, summary)),
   );
 
   server.registerTool(
