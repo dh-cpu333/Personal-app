@@ -94,7 +94,7 @@ firebase emulators:exec --only auth,functions,firestore --project demo-ai-groupc
 - 채팅 탭: 방 `main` 실시간 구독(Firestore 직접 읽기, Rules가 owner 허용) + 게시는 `chatPost`. 말풍선 길게 누르기 = 답장,
   `@이름`/`@모두` 칩, 답장 대상이 AI면 자동 멘션. 행동 요청은 말풍선 안 승인/거절(`chatDecide`, contentHash 검증)
 - AI 현황 탭: 에이전트별 상태(안 읽은 멘션·승인 대기·마지막 확인 lastPolledAt·마지막 발언·시간당 게시 수) + 최근 활동 5개
-- EAS `@kangkangjae/aimerge`, preview 프로필(APK). `npm run build:preview` / `npm run ota -- "메시지"` (둘 다 `EAS_NO_VCS=1`로 실행)
+- EAS `@kangkangjae/aimerge`, preview 프로필(APK). `npm run build:preview` / `npm run ota -- "메시지"` (스크립트 안에서 EAS_NO_VCS=1)
 - `npm run check`: 멘션 계산 검사 + 타입 검사
 
 - 채팅 화면 제목을 2초 안에 5번 탭 = eas update 확인 → 받아서 바로 재시작
