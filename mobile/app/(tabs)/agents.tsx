@@ -6,6 +6,12 @@ import { auth, OWNER_ID } from '@/lib/firebase';
 import { useRoom, type Agent, type Approval, type Message } from '@/lib/RoomContext';
 import { agentColor, agoLabel, colors } from '@/lib/theme';
 
+// PC 실행기와 같은 YYYY-MM-DD(로컬). Hermes Intl 로캘 차이를 피하려고 직접 만듦
+const ymd = (ms: number) => {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 interface Status {
   label: string;
   color: string;
@@ -13,6 +19,8 @@ interface Status {
 
 function statusOf(a: Agent, unread: number, waiting: number): Status {
   if (a.disabled) return { label: '사용 중지됨', color: colors.textSecondary };
+  if (a.runner?.state === 'limit') return { label: `⛔ Claude 한도 도달${a.runner.note ? ` · ${a.runner.note} 재개` : ''}`, color: colors.danger };
+  if (a.runner?.state === 'running') return { label: '⚙️ 작업 중', color: colors.primary };
   if (unread > 0) return { label: `할 일 ${unread}건 · 아직 확인 안 함`, color: colors.danger };
   if (waiting > 0) return { label: `승인 기다리는 중 ${waiting}건`, color: colors.warning };
   return { label: '대기 중 · 할 일 없음', color: colors.success };
@@ -47,6 +55,12 @@ function AgentCard({ a, messages, approvals, now }: { a: Agent; messages: Messag
       <View style={styles.facts}>
         <Text style={styles.fact}>마지막 확인 {agoLabel(a.lastPolledAt, now)}</Text>
         <Text style={styles.fact}>마지막 발언 {agoLabel(lastSaid?.createdAt ?? null, now)}</Text>
+        {a.runner && (
+          <Text style={styles.fact}>
+            오늘 실행 {a.runner.day === ymd(now) ? a.runner.runsToday : 0}회
+            {a.runner.state === 'error' ? ` · 지난 실행 실패: ${a.runner.note}` : ''}
+          </Text>
+        )}
         {hourActive ? (
           <Text style={styles.fact}>
             이번 시간 {a.postsThisHour}/{a.maxPostsPerHour}개

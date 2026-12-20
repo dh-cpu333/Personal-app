@@ -32,6 +32,8 @@ export interface Agent {
   rateWindowStart: number | null;
   cursorSeq: number;
   lastPolledAt: number | null;
+  /** PC에서 도는 실행기(duet-watch)가 적는 상태. Duet만 있음 */
+  runner?: { state: 'running' | 'ok' | 'limit' | 'error'; note: string; updatedAt: number; day: string; runsToday: number };
 }
 interface Room {
   name: string;

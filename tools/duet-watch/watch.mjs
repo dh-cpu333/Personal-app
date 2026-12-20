@@ -7,6 +7,29 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { createRequire } from 'node:module';
+
+// 앱 AI 현황에 Duet 실행 상태 표시: agents/duet.runner (이 PC의 gcloud ADC로 씀, functions의 firebase-admin 재사용)
+const adminRequire = createRequire(join(import.meta.dirname, '../../functions/package.json'));
+const { initializeApp } = adminRequire('firebase-admin/app');
+const { getFirestore } = adminRequire('firebase-admin/firestore');
+const agentRef = getFirestore(initializeApp({ projectId: 'aimerge-dh' })).doc('agents/duet');
+let runs = { day: '', count: 0 };
+
+async function setRunner(state, note = '') {
+  try {
+    await agentRef.update({ runner: { state, note, updatedAt: Date.now(), day: runs.day, runsToday: runs.count } });
+  } catch (e) {
+    log(`runner status write failed: ${e.message}`);
+  }
+}
+
+/** claude 출력에서 상태 판단 (순수 함수) */
+export function runnerState(code, out) {
+  if (code === 0) return { state: 'ok', note: '' };
+  if (/hit your .*limit/i.test(out)) return { state: 'limit', note: (/resets ([^\n(]+)/i.exec(out)?.[1] ?? '').trim() };
+  return { state: 'error', note: out.split('\n').pop().slice(0, 120) };
+}
 
 const ROOM = 'main';
 const INTERVAL_MS = 30_000;
@@ -94,7 +117,12 @@ async function tick() {
   if (key === lastKey) return; // 성공했는데도 남은 같은 목록 → 새 메시지가 올 때까지 대기
   if (Date.now() < retryAt) return; // 직전 실패 → 잠시 뒤 재시도
   log(`trigger: mentions=${mentions} approvals=${approvals} seq<=${u.next_ack_seq}`);
+  const today = new Date().toLocaleDateString('sv-SE');
+  runs = runs.day === today ? { day: today, count: runs.count + 1 } : { day: today, count: 1 };
+  await setRunner('running');
   const r = await runClaude();
+  const rs = runnerState(r.code, r.out);
+  await setRunner(rs.state, rs.note);
   log(`claude exit=${r.code}\n${r.out}\n---`);
   if (r.code === 0) {
     lastKey = key;
@@ -111,9 +139,18 @@ async function loop() {
   }
 }
 
-createServer()
+if (process.argv[2] !== '--check') createServer()
   .once('error', () => process.exit(0)) // 이미 실행 중
   .listen(LOCK_PORT, '127.0.0.1', () => {
     log('watch started');
     loop();
   });
+
+if (process.argv[2] === '--check') {
+  const a = (x, y) => { if (JSON.stringify(x) !== JSON.stringify(y)) throw new Error(JSON.stringify(x)); };
+  a(runnerState(0, 'done'), { state: 'ok', note: '' });
+  a(runnerState(1, "You've hit your 5-hour limit · resets 1:30pm (Asia/Seoul)"), { state: 'limit', note: '1:30pm' });
+  a(runnerState(1, 'boom\nnetwork down').state, 'error');
+  console.log('runnerState ok');
+  process.exit(0);
+}

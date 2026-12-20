@@ -123,19 +123,15 @@ function Bubble({
   const isAction = m.kind === 'action_request';
   return (
     <View style={[styles.row, mine ? styles.rowMine : null, showName ? { marginTop: 10 } : null]}>
-      {!mine && (
-        <View style={[styles.avatar, { backgroundColor: showName ? agentColor(m.from) : 'transparent' }]}>
-          {showName && <Text style={styles.avatarText}>{m.fromName.slice(0, 1)}</Text>}
-        </View>
-      )}
       <View style={[styles.col, mine ? { alignItems: 'flex-end' } : null]}>
-        {!mine && showName && <Text style={styles.name}>{m.fromName}</Text>}
         <View style={[styles.bubbleLine, mine ? { alignItems: 'flex-end' } : null]}>
           <Pressable
             onLongPress={onReply}
             delayLongPress={300}
             style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther, isAction && styles.bubbleAction]}
           >
+            {/* 보낸 사람은 카드 안 맨 위. 연속 메시지여도 매번 표시 */}
+            {!mine && <Text style={[styles.name, { color: agentColor(m.from) }]}>{m.fromName}</Text>}
             {replied && (
               <View style={styles.quote}>
                 <Text style={styles.quoteName}>{replied.from === OWNER_ID ? '나' : replied.fromName}에게 답장</Text>
@@ -323,10 +319,8 @@ const styles = StyleSheet.create({
   empty: { textAlign: 'center', color: '#fff', marginTop: 40, transform: [{ scaleY: -1 }] },
   row: { flexDirection: 'row', paddingHorizontal: 10, marginTop: 3 },
   rowMine: { justifyContent: 'flex-end' },
-  avatar: { width: 36, height: 36, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
-  avatarText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   col: { flex: 1 },
-  name: { fontSize: 12, color: colors.text, marginBottom: 3 },
+  name: { fontSize: 12, fontWeight: '700', marginBottom: 3 },
   bubbleLine: { alignItems: 'flex-start', gap: 2 },
   bubble: { borderRadius: 14, paddingHorizontal: 11, paddingVertical: 8, maxWidth: '100%' },
   bubbleMine: { backgroundColor: colors.mine },
