@@ -130,7 +130,7 @@ function Bubble({
       )}
       <View style={[styles.col, mine ? { alignItems: 'flex-end' } : null]}>
         {!mine && showName && <Text style={styles.name}>{m.fromName}</Text>}
-        <View style={[styles.bubbleLine, mine ? { flexDirection: 'row-reverse' } : null]}>
+        <View style={[styles.bubbleLine, mine ? { alignItems: 'flex-end' } : null]}>
           <Pressable
             onLongPress={onReply}
             delayLongPress={300}
@@ -325,10 +325,10 @@ const styles = StyleSheet.create({
   rowMine: { justifyContent: 'flex-end' },
   avatar: { width: 36, height: 36, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
   avatarText: { color: '#fff', fontWeight: '700', fontSize: 15 },
-  col: { flexShrink: 1, maxWidth: '78%' },
+  col: { flex: 1 },
   name: { fontSize: 12, color: colors.text, marginBottom: 3 },
-  bubbleLine: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
-  bubble: { borderRadius: 14, paddingHorizontal: 11, paddingVertical: 8, flexShrink: 1 },
+  bubbleLine: { alignItems: 'flex-start', gap: 2 },
+  bubble: { borderRadius: 14, paddingHorizontal: 11, paddingVertical: 8, maxWidth: '100%' },
   bubbleMine: { backgroundColor: colors.mine },
   bubbleOther: { backgroundColor: '#fff' },
   bubbleAction: { borderWidth: 1.5, borderColor: colors.warning },
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
   menuItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
   menuText: { fontSize: 16, color: colors.text },
   selectText: { fontSize: 17, lineHeight: 26, color: colors.text },
-  time: { fontSize: 10, color: '#555', marginBottom: 2 },
+  time: { fontSize: 10, color: '#555', marginHorizontal: 4 },
   quote: { borderLeftWidth: 3, borderColor: 'rgba(0,0,0,0.2)', paddingLeft: 7, marginBottom: 5 },
   quoteName: { fontSize: 11, fontWeight: '700', color: '#555' },
   quoteText: { fontSize: 12, color: '#666' },
