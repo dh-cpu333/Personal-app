@@ -75,6 +75,17 @@ function renderLogin(auth: Auth) {
 
 // ───────────────────────── 공통 조각 ─────────────────────────
 
+/** 방(주제)의 "지금까지 정한 것". AI는 이걸 먼저 읽고 이미 정한 건 뒤집지 않음 */
+function summaryBlock(summary: string | undefined) {
+  if (!summary?.trim()) return document.createTextNode('');
+  return h(
+    'details',
+    { class: 'summary', open: true, 'data-testid': 'room-summary' },
+    h('summary', {}, '📌 지금까지 정한 것 (먼저 읽고, 이미 정한 건 owner가 묻지 않으면 다시 꺼내지 않기)'),
+    h('p', { style: 'white-space:pre-wrap;margin:.5em 0' }, summary),
+  );
+}
+
 function header(user: User, auth: Auth, route: Route, title: string) {
   return h(
     'header',
@@ -286,6 +297,7 @@ async function renderRoom(api: Api, user: User, auth: Auth, route: Route) {
 
   render(
     inboxLink,
+    summaryBlock(data.room.summary),
     h(
       'section',
       { 'aria-label': '대화' },
@@ -387,6 +399,7 @@ async function renderInbox(api: Api, user: User, auth: Auth, route: Route) {
 
   render(
     hdr,
+    summaryBlock(data.room.summary),
     h(
       'p',
       { class: 'policy', 'data-testid': 'room-policy' },

@@ -29,7 +29,9 @@ export const notifyOwner = onDocumentCreated(
 
     const devices = await db.collection(DEVICES).get();
     if (devices.empty) return;
-    const title = m.kind === 'action_request' ? `🛠 ${m.fromName} 승인 요청` : m.fromName;
+    const roomName = ((await db.doc(paths.room(roomId)).get()).get('name') as string | undefined) ?? '';
+    const who = roomName ? `${m.fromName} · ${roomName}` : m.fromName;
+    const title = m.kind === 'action_request' ? `🛠 ${who} 승인 요청` : who;
     const body = m.text.length > 200 ? `${m.text.slice(0, 200)}…` : m.text;
     const r = await getMessaging().sendEachForMulticast({
       tokens: devices.docs.map((d) => d.id),

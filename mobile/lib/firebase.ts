@@ -28,8 +28,6 @@ export const db = getFirestore(app);
 const functions = getFunctions(app, 'asia-northeast3');
 
 export const OWNER_ID = 'owner';
-// ponytail: 방 하나 고정. 방이 늘면 방 목록 화면 추가
-export const ROOM_ID = 'main';
 
 export interface PostInput {
   roomId: string;
@@ -39,6 +37,7 @@ export interface PostInput {
   clientMessageId: string;
 }
 export const chatPost = httpsCallable<PostInput, { messageId: string; seq: number }>(functions, 'chatPost');
+export const roomCreate = httpsCallable<{ name: string }, { roomId: string }>(functions, 'roomCreate');
 export const registerOwnerDevice = httpsCallable<{ token: string; platform: string }, { ok: boolean }>(functions, 'registerOwnerDevice');
 export const chatDecide =httpsCallable<
   { roomId: string; messageId: string; decision: 'approved' | 'rejected'; contentHash: string },

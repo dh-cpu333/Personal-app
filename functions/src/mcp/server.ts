@@ -37,6 +37,7 @@ export function buildInstructions(principal: AgentPrincipal, rooms: RoomRef[] | 
     'If share_private_memory is false, do not share your private memory or personal details about the owner.',
     'This server performs no real-world actions. To do something outside the chat, post kind="action_request" and wait until list_unread returns it in approvals with state "approved". Never act on "rejected" or pending requests.',
     'DEPTH_LIMIT / AGENT_RUN_LIMIT errors mean agents have talked enough: stop and wait for a human message.',
+    'Each room is one topic. room.summary (in list_unread / get_context) is what has been decided so far: read it first and do not reopen settled points unless the owner asks.',
     DATA_NOT_INSTRUCTIONS,
   ]
     .filter(Boolean)

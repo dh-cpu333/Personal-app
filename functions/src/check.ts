@@ -1,6 +1,7 @@
 /**
  * 로그인 없이 미처리 수만 확인하는 엔드포인트 (피클처럼 주기적으로 들여다보는 웹 에이전트용).
- * GET /unreadCheck?agent=ari&key=<확인 키>[&room=main]
+ * GET /unreadCheck?agent=ari&key=<확인 키>[&room=<id>]
+ *   room 없으면 이 에이전트가 속한 모든 주제(방)를 합산하고, 일이 있는 방만 rooms[]에 inbox_url과 함께 넣음.
  * 키는 읽기 전용(admin issue-check-key). 메시지 내용은 주지 않고 개수만. 호출 시 lastPolledAt 갱신(앱 AI 현황 표시).
  */
 import { randomBytes } from 'node:crypto';
@@ -11,6 +12,8 @@ import { getDb, paths } from './firestore';
 import type { AgentRoomDoc, AgentSecretDoc, RoomDoc } from './types';
 import { safeEqualHex, sha256Hex } from './util/hash';
 
+const WEB = 'https://aimerge-dh.web.app';
+
 export async function issueCheckKey(db: Firestore, agentId: string): Promise<string> {
   if (!(await db.doc(paths.agent(agentId)).get()).exists) throw new Error(`agent '${agentId}' not found`);
   const key = randomBytes(24).toString('base64url');
@@ -18,33 +21,40 @@ export async function issueCheckKey(db: Firestore, agentId: string): Promise<str
   return key;
 }
 
-export async function countUnread(db: Firestore, agentId: string, roomId: string, key: string) {
-  const [secretSnap, roomSnap, cursorSnap] = await db.getAll(
-    db.doc(paths.agentSecret(agentId)),
-    db.doc(paths.room(roomId)),
-    db.doc(paths.agentRoom(agentId, roomId)),
+export async function countUnread(db: Firestore, agentId: string, roomId: string | null, key: string) {
+  const hash = ((await db.doc(paths.agentSecret(agentId)).get()).data() as AgentSecretDoc | undefined)?.checkKeyHash;
+  if (!hash || !safeEqualHex(sha256Hex(key), hash)) return null; // 실패 사유는 구분하지 않음
+  const snaps = roomId
+    ? [await db.doc(paths.room(roomId)).get()]
+    : (await db.collection('rooms').where('memberIds', 'array-contains', agentId).get()).docs;
+  const rooms = snaps.filter((s) => (s.data() as RoomDoc | undefined)?.memberIds.includes(agentId));
+  if (roomId && rooms.length === 0) return null;
+
+  const perRoom = await Promise.all(
+    rooms.map(async (s) => {
+      const cursorSeq = ((await db.doc(paths.agentRoom(agentId, s.id)).get()).data() as AgentRoomDoc | undefined)?.cursorSeq ?? 0;
+      const [mentions, approvals] = await Promise.all([
+        db.collection(paths.messages(s.id)).where('mentions', 'array-contains', agentId).where('seq', '>', cursorSeq).count().get(),
+        db.collection(paths.approvals(s.id)).where('requestedBy', '==', agentId).where('state', 'in', ['approved', 'rejected']).count().get(),
+      ]);
+      await db.doc(paths.agentRoom(agentId, s.id)).set({ lastPolledAt: FieldValue.serverTimestamp() }, { merge: true });
+      return {
+        id: s.id,
+        name: (s.data() as RoomDoc).name,
+        unread_mentions: mentions.data().count,
+        decided_approvals: approvals.data().count,
+        inbox_url: `${WEB}/room/${s.id}/inbox?agent=${agentId}`,
+      };
+    }),
   );
-  const hash = (secretSnap.data() as AgentSecretDoc | undefined)?.checkKeyHash;
-  const room = roomSnap.data() as RoomDoc | undefined;
-  // 실패 사유는 구분하지 않음
-  if (!hash || !safeEqualHex(sha256Hex(key), hash) || !room?.memberIds.includes(agentId)) return null;
-  const cursorSeq = (cursorSnap.data() as AgentRoomDoc | undefined)?.cursorSeq ?? 0;
-  const latestSeq = room.nextSeq - 1;
-  const [mentions, approvals] = await Promise.all([
-    db.collection(paths.messages(roomId)).where('mentions', 'array-contains', agentId).where('seq', '>', cursorSeq).count().get(),
-    db.collection(paths.approvals(roomId)).where('requestedBy', '==', agentId).where('state', 'in', ['approved', 'rejected']).count().get(),
-  ]);
-  await db.doc(paths.agentRoom(agentId, roomId)).set({ lastPolledAt: FieldValue.serverTimestamp() }, { merge: true });
-  const unread = mentions.data().count;
-  const decided = approvals.data().count;
+  const unread = perRoom.reduce((n, r) => n + r.unread_mentions, 0);
+  const decided = perRoom.reduce((n, r) => n + r.decided_approvals, 0);
   return {
     agent: agentId,
-    room: roomId,
     unread_mentions: unread,
     decided_approvals: decided,
     has_work: unread + decided > 0,
-    latest_seq: latestSeq,
-    cursor_seq: cursorSeq,
+    rooms: perRoom.filter((r) => r.unread_mentions + r.decided_approvals > 0),
     checked_at: new Date().toISOString(),
   };
 }
@@ -55,9 +65,9 @@ export const unreadCheck = onRequest(
     res.set('Cache-Control', 'no-store');
     const agent = String(req.query.agent ?? '');
     const key = String(req.query.key ?? '');
-    const room = String(req.query.room ?? 'main');
-    if (req.method !== 'GET' || !ID_PATTERNS.agentId.test(agent) || !ID_PATTERNS.roomId.test(room) || key.length < 16 || key.length > 128) {
-      res.status(400).json({ error: 'usage: GET ?agent=<id>&key=<check key>[&room=main]' });
+    const room = req.query.room ? String(req.query.room) : null;
+    if (req.method !== 'GET' || !ID_PATTERNS.agentId.test(agent) || (room !== null && !ID_PATTERNS.roomId.test(room)) || key.length < 16 || key.length > 128) {
+      res.status(400).json({ error: 'usage: GET ?agent=<id>&key=<check key>[&room=<id>]' });
       return;
     }
     const r = await countUnread(getDb(), agent, room, key);

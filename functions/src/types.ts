@@ -28,6 +28,9 @@ export interface RoomDoc {
   lastDepth: number;
   lastMessageAt: Timestamp | null;
   createdAt: Timestamp;
+  /** 지금까지 정한 것 (owner가 앱에서 고침). AI는 맥락 읽을 때 함께 받음 */
+  summary?: string;
+  summaryUpdatedAt?: Timestamp | null;
 }
 
 /** rooms/{roomId}/messages/{messageId} — 생성 후 불변 */

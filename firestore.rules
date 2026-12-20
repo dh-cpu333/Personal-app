@@ -25,15 +25,16 @@ service cloud.firestore {
     function validPolicy(p) {
       return p.keys().hasOnly(['sharePrivateMemory', 'maxDepth', 'maxAgentRun'])
         && p.sharePrivateMemory is bool
-        && p.maxDepth is int && p.maxDepth >= 0 && p.maxDepth <= 10
-        && p.maxAgentRun is int && p.maxAgentRun >= 1 && p.maxAgentRun <= 100;
+        && p.maxDepth is int && p.maxDepth >= 0 && p.maxDepth <= 30
+        && p.maxAgentRun is int && p.maxAgentRun >= 1 && p.maxAgentRun <= 200;
     }
 
     match /rooms/{roomId} {
       allow read: if isOwner() || (isAgentWeb() && myAgentId() in resource.data.memberIds);
-      // owner는 방 이름·정책만 직접 수정 가능 (멤버 관리는 서버)
+      // owner는 방 이름·정책·정한 것(summary)만 직접 수정 가능 (멤버 관리는 서버)
       allow update: if isOwner()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'policy'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'policy', 'summary', 'summaryUpdatedAt'])
+        && (!('summary' in request.resource.data) || (request.resource.data.summary is string && request.resource.data.summary.size() <= 4000))
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 100

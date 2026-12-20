@@ -82,7 +82,7 @@ export interface ApprovalView {
 }
 
 export interface ListUnreadResult {
-  room: { id: string; name: string };
+  room: { id: string; name: string; summary: string };
   room_policy: PolicyView;
   cursor_seq: number;
   latest_seq: number;
@@ -172,7 +172,7 @@ export async function listUnread(
   const nextAckSeq = hasMore ? (mentionDocs[mentionDocs.length - 1].data() as MessageDoc).seq : Math.max(cursorSeq, latestSeq);
 
   return {
-    room: { id: roomId, name: room.name },
+    room: { id: roomId, name: room.name, summary: room.summary ?? '' },
     room_policy: toPolicyView(room.policy),
     cursor_seq: cursorSeq,
     latest_seq: latestSeq,
@@ -186,7 +186,7 @@ export async function listUnread(
 // ───────────────────────── get_context ─────────────────────────
 
 export interface GetContextResult {
-  room: { id: string; name: string };
+  room: { id: string; name: string; summary: string };
   room_policy: PolicyView;
   latest_seq: number;
   messages: MessageView[];
@@ -211,7 +211,7 @@ export async function getContext(
   if (opts.touchAgentId) await touchPolled(db, opts.touchAgentId, roomId);
 
   return {
-    room: { id: roomId, name: room.name },
+    room: { id: roomId, name: room.name, summary: room.summary ?? '' },
     room_policy: toPolicyView(room.policy),
     latest_seq: room.nextSeq - 1,
     messages,

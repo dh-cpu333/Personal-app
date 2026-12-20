@@ -1,6 +1,6 @@
 import { collection, doc, limit as qLimit, onSnapshot, orderBy, query, type Timestamp } from 'firebase/firestore';
 import React, { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { db, OWNER_ID, ROOM_ID } from './firebase';
+import { db, OWNER_ID } from './firebase';
 
 export interface Message {
   id: string;
@@ -35,13 +35,22 @@ export interface Agent {
   /** PC에서 도는 실행기(duet-watch)가 적는 상태. Duet만 있음 */
   runner?: { state: 'running' | 'ok' | 'limit' | 'error'; note: string; updatedAt: number; day: string; runsToday: number };
 }
-interface Room {
+export interface Room {
   name: string;
   memberIds: string[];
   nextSeq: number;
+  policy: { sharePrivateMemory: boolean; maxDepth: number; maxAgentRun: number };
+  /** 지금까지 정한 것 */
+  summary?: string;
+  lastMessageAt?: Timestamp | null;
 }
 
+/** 지금 보고 있는 주제(방). 탭 레이아웃이 들고, 채팅 화면의 목록에서 바꿈 */
+export const RoomSwitchCtx = createContext<{ roomId: string; setRoomId: (id: string) => void }>({ roomId: 'main', setRoomId: () => {} });
+export const useRoomSwitch = () => useContext(RoomSwitchCtx);
+
 interface RoomState {
+  roomId: string;
   room: Room | null;
   /** seq 내림차순 */
   messages: Message[];
@@ -58,7 +67,7 @@ const PAGE = 60;
 const ms = (t: Timestamp | null | undefined) => (t ? t.toMillis() : null);
 
 /** 채팅·AI 현황 두 탭이 같은 실시간 구독을 나눠 씀 (탭마다 따로 구독하면 읽기 2배) */
-export function RoomProvider({ children }: { children: ReactNode }) {
+export function RoomProvider({ roomId, children }: { roomId: string; children: ReactNode }) {
   const [room, setRoom] = useState<Room | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [approvals, setApprovals] = useState(new Map<string, Approval>());
@@ -68,12 +77,12 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const onErr = (e: Error) => setError(e.message);
 
-  useEffect(() => onSnapshot(doc(db, 'rooms', ROOM_ID), (s) => setRoom((s.data() as Room) ?? null), onErr), []);
+  useEffect(() => onSnapshot(doc(db, 'rooms', roomId), (s) => setRoom((s.data() as Room) ?? null), onErr), []);
 
   useEffect(
     () =>
       onSnapshot(
-        query(collection(db, 'rooms', ROOM_ID, 'messages'), orderBy('seq', 'desc'), qLimit(limit)),
+        query(collection(db, 'rooms', roomId, 'messages'), orderBy('seq', 'desc'), qLimit(limit)),
         (s) => setMessages(s.docs.map((d) => ({ ...(d.data() as Omit<Message, 'id' | 'createdAt'>), id: d.id, createdAt: ms(d.get('createdAt')) }))),
         onErr,
       ),
@@ -84,7 +93,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   useEffect(
     () =>
       onSnapshot(
-        collection(db, 'rooms', ROOM_ID, 'approvals'),
+        collection(db, 'rooms', roomId, 'approvals'),
         (s) => setApprovals(new Map(s.docs.map((d) => [d.id, d.data() as Approval]))),
         onErr,
       ),
@@ -113,7 +122,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const unsubs = agentIds.map((id) =>
       onSnapshot(
-        doc(db, 'agents', id, 'rooms', ROOM_ID),
+        doc(db, 'agents', id, 'rooms', roomId),
         (s) =>
           setCursors((prev) => {
             const next = new Map(prev);
@@ -144,6 +153,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   );
 
   const value: RoomState = {
+    roomId,
     room,
     messages,
     approvals,

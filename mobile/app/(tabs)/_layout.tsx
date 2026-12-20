@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import React, { useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { useEffect, useState } from 'react';
 import { registerPush, watchPushToken } from '@/lib/push';
-import { RoomProvider, useRoom } from '@/lib/RoomContext';
+import { RoomProvider, RoomSwitchCtx, useRoom } from '@/lib/RoomContext';
 import { colors } from '@/lib/theme';
 
 function TabsInner() {
@@ -44,9 +45,21 @@ export default function TabsLayout() {
     registerPush().catch(() => {}); // ponytail: 실패해도 앱은 동작. 다음 실행 때 다시 시도
     return watchPushToken();
   }, []);
+  // 마지막으로 본 주제를 기억
+  const [roomId, setRoomIdState] = useState<string | null>(null);
+  useEffect(() => {
+    AsyncStorage.getItem('roomId').then((v) => setRoomIdState(v ?? 'main'), () => setRoomIdState('main'));
+  }, []);
+  const setRoomId = (id: string) => {
+    setRoomIdState(id);
+    AsyncStorage.setItem('roomId', id).catch(() => {});
+  };
+  if (!roomId) return null;
   return (
-    <RoomProvider>
-      <TabsInner />
-    </RoomProvider>
+    <RoomSwitchCtx.Provider value={{ roomId, setRoomId }}>
+      <RoomProvider key={roomId} roomId={roomId}>
+        <TabsInner />
+      </RoomProvider>
+    </RoomSwitchCtx.Provider>
   );
 }

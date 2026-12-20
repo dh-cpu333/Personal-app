@@ -8,7 +8,7 @@ import { HttpsError, onCall, type CallableOptions, type CallableRequest } from '
 import * as logger from 'firebase-functions/logger';
 import { z } from 'zod';
 import { ID_PATTERNS, LIMITS, OWNER_DISPLAY_NAME, OWNER_ID, REGION } from './config';
-import { decideApproval } from './domain/admin';
+import { addMember, createRoom, decideApproval } from './domain/admin';
 import { postMessage } from './domain/post';
 import { ack, getContext, listUnread } from './domain/read';
 import { ChatError, type ChatErrorCode } from './errors';
@@ -157,6 +157,20 @@ export const chatAck = handler(
     approvalIds: z.array(z.string().min(1).max(64)).max(LIMITS.ackApprovalIdsMax).optional(),
   }),
   async (db, p, input) => ack(db, requireAgent(p), input.roomId, input.upToSeq, input.approvalIds ?? []),
+);
+
+/** owner 앱: 새 주제(방). 사용 중인 AI 전원을 멤버로 넣음 */
+export const roomCreate = handler(
+  'roomCreate',
+  z.object({ name: z.string().trim().min(1).max(100) }),
+  async (db, p, input) => {
+    if (p.role !== 'owner') throw new HttpsError('permission-denied', 'owner 전용');
+    const roomId = `t${Date.now().toString(36)}`;
+    const agents = await db.collection('agents').where('disabled', '==', false).get();
+    await createRoom(db, roomId, input.name);
+    for (const a of agents.docs) await addMember(db, roomId, a.id);
+    return { roomId };
+  },
 );
 
 /** owner 앱: 푸시 받을 기기(FCM 토큰) 등록 */

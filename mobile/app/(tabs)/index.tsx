@@ -17,9 +17,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import UpdateTitle from '@/components/UpdateTitle';
-import { chatDecide, chatPost, describeError, newClientMessageId, OWNER_ID, ROOM_ID } from '@/lib/firebase';
+import { chatDecide, chatPost, describeError, newClientMessageId, OWNER_ID } from '@/lib/firebase';
+import { RoomSettings, TopicList } from '@/components/RoomSheets';
 import { ALL, mentionsFor } from '@/lib/mentions';
-import { useRoom, type Approval, type Message } from '@/lib/RoomContext';
+import { useRoom, useRoomSwitch, type Approval, type Message } from '@/lib/RoomContext';
 import { agentColor, colors, timeLabel } from '@/lib/theme';
 
 // 주소 끝에 붙은 문장부호·괄호는 링크에서 뺌
@@ -50,6 +51,7 @@ function RichText({ text, style }: { text: string; style: object }) {
 }
 
 function ApprovalBox({ m, approval }: { m: Message; approval: Approval | undefined }) {
+  const { roomId } = useRoom();
   const [confirm, setConfirm] = useState<'approved' | 'rejected' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +71,7 @@ function ApprovalBox({ m, approval }: { m: Message; approval: Approval | undefin
     setBusy(true);
     setError(null);
     try {
-      await chatDecide({ roomId: ROOM_ID, messageId: m.id, decision, contentHash: approval.contentHash });
+      await chatDecide({ roomId, messageId: m.id, decision, contentHash: approval.contentHash });
     } catch (e) {
       setError(describeError(e));
     } finally {
@@ -152,7 +154,7 @@ function Bubble({
 }
 
 function Composer({ replyTo, setReplyTo }: { replyTo: Message | null; setReplyTo: (m: Message | null) => void }) {
-  const { agents } = useRoom();
+  const { agents, roomId } = useRoom();
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -170,7 +172,7 @@ function Composer({ replyTo, setReplyTo }: { replyTo: Message | null; setReplyTo
     setSending(true);
     setError(null);
     try {
-      await chatPost({ roomId: ROOM_ID, text: body, mentions, replyTo: replyTo?.id ?? null, clientMessageId: pending.current.id });
+      await chatPost({ roomId, text: body, mentions, replyTo: replyTo?.id ?? null, clientMessageId: pending.current.id });
       pending.current = null;
       setText('');
       setReplyTo(null);
@@ -218,7 +220,12 @@ function Composer({ replyTo, setReplyTo }: { replyTo: Message | null; setReplyTo
 }
 
 export default function ChatScreen() {
-  const { room, messages, approvals, agents, hasMore, loadMore, error } = useRoom();
+  const { roomId, room, messages, approvals, agents, hasMore, loadMore, error } = useRoom();
+  const { setRoomId } = useRoomSwitch();
+  const [topicsOpen, setTopicsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const summary = room?.summary?.trim() ?? '';
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [menuFor, setMenuFor] = useState<Message | null>(null); // 길게 누른 메시지: 답장 / 텍스트 선택
   const [selectFor, setSelectFor] = useState<Message | null>(null);
@@ -226,9 +233,32 @@ export default function ChatScreen() {
   return (
     <SafeAreaView style={styles.flex} edges={['top']}>
       <View style={styles.header}>
-        <UpdateTitle title={room?.name ?? 'AI 단톡방'} style={styles.headerTitle} />
+        <Pressable onPress={() => setTopicsOpen(true)} hitSlop={10} accessibilityLabel="주제 목록">
+          <Ionicons name="menu" size={24} color={colors.text} />
+        </Pressable>
+        {/* 제목 5번 탭 = 업데이트 */}
+        <View style={{ flexShrink: 1 }}>
+          <UpdateTitle title={room?.name ?? 'AI 단톡방'} style={styles.headerTitle} />
+        </View>
         <Text style={styles.headerSub}>{agents.length + 1}명</Text>
+        <View style={{ flex: 1 }} />
+        <Pressable onPress={() => setSettingsOpen(true)} hitSlop={10} accessibilityLabel="주제 설정">
+          <Ionicons name="settings-outline" size={22} color={colors.text} />
+        </Pressable>
       </View>
+      <Pressable style={styles.summaryBar} onPress={() => (summary ? setSummaryOpen((v) => !v) : setSettingsOpen(true))}>
+        {summaryOpen ? (
+          <ScrollView style={{ maxHeight: 320 }} nestedScrollEnabled>
+            <Text selectable style={styles.summaryText}>
+              {summary}
+            </Text>
+          </ScrollView>
+        ) : (
+          <Text style={styles.summaryText} numberOfLines={1}>
+            📌 {summary ? summary.split('\n')[0] : '정한 것 없음 · 눌러서 적기'}
+          </Text>
+        )}
+      </Pressable>
       {error && <Text style={styles.errorBar}>불러오기 실패: {error}</Text>}
       <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
@@ -256,6 +286,17 @@ export default function ChatScreen() {
         </TouchableWithoutFeedback>
         <Composer replyTo={replyTo} setReplyTo={setReplyTo} />
       </KeyboardAvoidingView>
+
+      <TopicList
+        visible={topicsOpen}
+        current={roomId}
+        onClose={() => setTopicsOpen(false)}
+        onPick={(id) => {
+          setTopicsOpen(false);
+          setRoomId(id);
+        }}
+      />
+      {settingsOpen && room && <RoomSettings roomId={roomId} room={room} onClose={() => setSettingsOpen(false)} />}
 
       {/* 길게 누르기 메뉴. Android 뒤로가기는 onRequestClose로 메뉴만 닫음 */}
       <Modal visible={!!menuFor} transparent animationType="fade" onRequestClose={() => setMenuFor(null)}>
@@ -329,6 +370,8 @@ const styles = StyleSheet.create({
   text: { fontSize: 15, color: colors.text, lineHeight: 21 },
   mention: { color: colors.primary, fontWeight: '700' },
   link: { color: '#1A73E8', textDecorationLine: 'underline' },
+  summaryBar: { backgroundColor: '#FFF8DC', paddingHorizontal: 14, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.border },
+  summaryText: { fontSize: 13, lineHeight: 19, color: colors.text },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'center', padding: 40 },
   menu: { backgroundColor: colors.card, borderRadius: 14, paddingVertical: 6 },
   menuPreview: { fontSize: 12, color: colors.textSecondary, paddingHorizontal: 16, paddingVertical: 8 },

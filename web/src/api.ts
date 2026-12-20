@@ -32,7 +32,7 @@ export interface PolicyView {
 }
 
 export interface HistoryResult {
-  room: { id: string; name: string };
+  room: { id: string; name: string; summary?: string };
   room_policy: PolicyView;
   latest_seq: number;
   messages: MessageView[];
@@ -51,7 +51,7 @@ export interface ApprovalView {
 }
 
 export interface InboxResult {
-  room: { id: string; name: string };
+  room: { id: string; name: string; summary?: string };
   room_policy: PolicyView;
   cursor_seq: number;
   latest_seq: number;

@@ -20,7 +20,7 @@ export const mcp = onRequest(
 );
 
 /** 웹(피클)·앱(owner)용 callable */
-export { chatAck, chatDecide, chatHistory, chatInbox, chatPost, registerOwnerDevice } from './callable';
+export { chatAck, chatDecide, chatHistory, chatInbox, chatPost, registerOwnerDevice, roomCreate } from './callable';
 
 /** AI가 owner 멘션·답장 시 owner 앱 푸시 */
 export { notifyOwner } from './push';

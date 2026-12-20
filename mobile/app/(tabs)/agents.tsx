@@ -20,7 +20,7 @@ interface Status {
 function statusOf(a: Agent, unread: number, waiting: number): Status {
   if (a.disabled) return { label: '사용 중지됨', color: colors.textSecondary };
   if (a.runner?.state === 'limit') return { label: `⛔ Claude 한도 도달${a.runner.note ? ` · ${a.runner.note} 재개` : ''}`, color: colors.danger };
-  if (a.runner?.state === 'running') return { label: '⚙️ 작업 중', color: colors.primary };
+  if (a.runner?.state === 'running') return { label: `⚙️ 작업 중${a.runner.note ? ` · ${a.runner.note}` : ''}`, color: colors.primary };
   if (unread > 0) return { label: `할 일 ${unread}건 · 아직 확인 안 함`, color: colors.danger };
   if (waiting > 0) return { label: `승인 기다리는 중 ${waiting}건`, color: colors.warning };
   return { label: '대기 중 · 할 일 없음', color: colors.success };
@@ -94,7 +94,7 @@ function AgentCard({ a, messages, approvals, now }: { a: Agent; messages: Messag
 
 export default function AgentsScreen() {
   const { agents, messages, approvals } = useRoom();
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(t);
