@@ -5,7 +5,8 @@ let db: Firestore | undefined;
 
 export function getDb(): Firestore {
   if (!db) {
-    if (getApps().length === 0) {
+    // firebase-functions가 ID 토큰 검증용으로 이름 붙은 앱을 먼저 만들 수 있으므로 기본 앱 유무로 판단
+    if (!getApps().some((a) => a.name === '[DEFAULT]')) {
       const projectId = process.env.GCLOUD_PROJECT ?? process.env.GOOGLE_CLOUD_PROJECT;
       initializeApp(projectId ? { projectId } : undefined);
     }
