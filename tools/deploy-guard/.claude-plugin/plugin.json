@@ -1,6 +1,6 @@
 {
   "name": "deploy-guard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "firebase deploy·EAS OTA 실행 전에 브랜치와 미커밋 상태를 보여주고 확인받음",
   "userConfig": {
     "allowUnattended": {

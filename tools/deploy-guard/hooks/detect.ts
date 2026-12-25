@@ -37,10 +37,14 @@ export function segments(command: string): string[][] {
 }
 
 const SHELL = /^(bash|sh|zsh|cmd|powershell|pwsh)(\.exe)?$/i
-const RUNNER = /^(npx|bunx|pnpx|sudo|env|time|call|exec)$/i
+const RUNNER = /^(npx|bunx|pnpx|sudo|env|time|call|exec|node)$/i
 const DRY = new Set(['--dry-run', '--help', '-h'])
 
-const base = (word: string) => (word.split(/[\\/]/).pop() ?? '').replace(/\.(cmd|exe|ps1)$/i, '')
+/** 경로·확장자를 뗀 도구 이름. node로 직접 여는 eas-cli/bin/run 도 eas로 봄 */
+const base = (word: string) =>
+  /[\\/]eas-cli[\\/]bin[\\/]run(\.js)?$/i.test(word)
+    ? 'eas'
+    : (word.split(/[\\/]/).pop() ?? '').replace(/\.(cmd|exe|ps1|js)$/i, '')
 
 function optionValue(words: string[], names: string[]): string | null {
   for (const [i, w] of words.entries()) {

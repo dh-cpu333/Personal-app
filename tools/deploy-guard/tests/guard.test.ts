@@ -14,6 +14,9 @@ const HIT = [
   'cmd /c "npm run deploy"',
   '(cd x; FOO=1 firebase --project p deploy)',
   'C:\\tools\\firebase.cmd deploy',
+  'cd /d/App_Dev/Personal-app && node functions/node_modules/firebase-tools/lib/bin/firebase.js deploy --only hosting --project aimerge-dh',
+  'node --no-warnings "D:\\a b\\firebase-tools\\lib\\bin\\firebase.js" deploy',
+  'node node_modules/eas-cli/bin/run update --channel preview',
   'cat <<EOF && firebase deploy\nx\nEOF',
 ]
 const MISS = [
@@ -24,6 +27,9 @@ const MISS = [
   'firebase emulators:start',
   'firebase hosting:channel:deploy test',
   'npm run build',
+  'node functions/node_modules/firebase-tools/lib/bin/firebase.js functions:log --project aimerge-dh -n 60',
+  'node tools/duet-watch/watch.mjs',
+  'node scripts/check.js deploy',
   'eas build --profile preview',
   "cat > a.md <<'EOF'\nfirebase deploy\nEOF",
   'npm test -- deploy',
