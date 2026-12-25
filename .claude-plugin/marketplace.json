@@ -1,0 +1,11 @@
+{
+  "name": "personal-app",
+  "owner": { "name": "dh-cpu333" },
+  "plugins": [
+    {
+      "name": "deploy-guard",
+      "source": "./tools/deploy-guard",
+      "description": "프로덕션 배포 전 확인"
+    }
+  ]
+}

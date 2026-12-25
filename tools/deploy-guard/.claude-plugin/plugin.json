@@ -1,0 +1,13 @@
+{
+  "name": "deploy-guard",
+  "version": "0.1.0",
+  "description": "firebase deploy·EAS OTA 실행 전에 브랜치와 미커밋 상태를 보여주고 확인받음",
+  "userConfig": {
+    "allowUnattended": {
+      "type": "boolean",
+      "title": "무인 실행에서 배포 허용",
+      "description": "켜면 물어볼 화면이 없는 claude -p 실행(예: duet-watch)의 배포를 막지 않음",
+      "default": false
+    }
+  }
+}
